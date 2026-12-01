@@ -2,17 +2,6 @@ Title: Newton net telemetry
 Updated: 2026-12-01
 
 2026-12-01:
-  Change: project docs moved to overview.txt / telemetry.txt / todolist.txt
-    Old layout: overview.md (objective, inputs, metrics, ideas), summary.md (current status) and
-      decisions.md (design decisions and the full design spec), all rewritten in place. Their
-      content now lives in overview.txt (why, objectives, measurements, baseline, bottleneck, out of
-      scope, files) and this log; the design spec and ideas stay in README.md for the repo's
-      readers. The three old files are removed.
-    The history of decisions.md and summary.md rebuilt below from git, one entry per change, dated
-      by commit; then filled in from the rest of the commit history (overview, generator, dataset
-      card, blog, Space, publishing). Plain text, no commit hashes or pointers to other documents.
-    No code or results changed.
-
   Change: local data rebuilt
     STAGE=data bash dataset/build.sh on the 2026-11-02 prototype code. Resolves 2026-11-02 "local
       data is older than the published dataset". train 5,000: 80% answer, 10% missing input, 10% off
