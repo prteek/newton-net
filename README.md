@@ -5,48 +5,13 @@ updated: 2026-12-01
 
 # Newton net
 
-## Why
+Newton net answers short driving questions (at most 160 characters) about braking, accelerating and constant-speed motion with exact physics computed inside the network. A fixed extractor reads each value and unit; a tiny language model (about 0.25–0.5M parameters) decides what is asked and how the values fit together; a fixed, differentiable planner chains the equations of motion to the answer. It returns the answer and a trace of each step, or refuses with a reason, and is trained only on questions and their answers, with gradients flowing through the physics.
 
-Tool-calling LLMs answer physics questions by handing numbers to an external calculator: the model never learns from whether the maths came out right, and the trace of what it read is opaque. Newton net (inspired by Qwenputer, which put a computer inside Qwen3.5) puts the physics *inside* the network. It answers short driving questions (≤160 characters) about braking, accelerating and constant-speed motion: a fixed extractor reads each value and unit; a tiny language model (~0.25–0.5M parameters) decides what is asked and how the values fit together (which speed is the start, braking or accelerating, what is implied); a fixed, differentiable planner chains the equations of motion to the answer. It returns the answer and a trace of each step, or refuses with a reason, and is trained only on questions and their answers, with gradients flowing through the physics. It is a proof of concept that the architecture works and can extend to harder scenarios, for decision support only, not control.
-
-## Objectives
-
-1. **Reader learns from answers alone.** The TinyLLM, trained only on (question, answer, unit), reads questions well enough that the planner gives the right answer. Done when route accuracy and answer error on the test set meet the targets set in the evaluation plan (TBD).
-2. **Refuses what it can't answer.** Off-topic, ambiguous and under-specified questions are refused rather than answered. Done when unsupported recall and false-positive rate meet their targets (TBD).
-3. **Runs cheaply on CPU.** Serves from the Space or a CPU-only HF endpoint (`intel-spr x2`, scale-to-zero). Done when the trained model answers in the demo with acceptable latency.
-
-## Measurements
-
-Not fixed yet: defining the evaluation plan is the top modelling item in `todolist.txt`. Planned, on an 800-example test set (`data/test.jsonl` from `dataset/build.sh`):
-
-- **Route accuracy:** share of questions whose target (speed, time, distance, acceleration, force, refuse) is right.
-- **Answer error:** MAE / RMSE, or relative error on log|answer| to match the training loss; share within 5%.
-- **Unsupported recall and false-positive rate:** refusals among questions that should be refused, and among those that shouldn't.
-- **Learning curves:** the above at 500, 1k, 2k, 5k, 10k and 20k training examples.
-- **Protocol:** TBD, including hand-labelled readings and held-out templates or paraphrases. No baseline comparison in this version (see telemetry 2026-10-30 "proof of concept").
-
-## Baseline
-
-None measured. The 2026-11-02 prototype runs end to end with a keyword reader in place of the TinyLLM (telemetry 2026-11-02 "minimal, demo-first prototype"); it has not been scored.
-
-The only measured result is for the learned-composition extension, not the main pipeline: a 55k-param equation composer matched the planner on every test question it scored (845 test questions, 103 of them dropped earlier by the keyword reader; all 69 expected refusals refused) (telemetry 2026-11-05; code not in the repo).
-
-## Current bottleneck
-
-**No trained reader and no evaluation plan.** Every stage exists only as a demo stand-in, and without a fixed test set and metrics no improvement can be measured. Evidence: `todolist.txt` Modelling items (evaluation plan, tokeniser, TinyLLM, training loop) all pending.
-
-## Out of scope
-
-- Reaction time: braking starts immediately.
-- Uncertainty: one value per quantity, no intervals.
-- Negation, sarcasm, hypotheticals: read as if absent (see Known limitations).
-- Benchmarking against tool-calling LLMs or classifier + engine, until the scenarios are complex enough for it to mean something.
-- Plausibility checks on answers; partial or conditional answers.
-- Acting on the answer: a verified deterministic controller must decide and act.
+Project objectives, metrics, baseline and current bottleneck are in `overview.txt`; the development log is `telemetry.txt`; the work queue is `todolist.txt`.
 
 ## Design
 
-Only the reader + router is learned; everything else is fixed code. Any stage can refuse, with a reason that travels to the output. Why each choice was made is in `telemetry.md`.
+Only the reader + router is learned; everything else is fixed code. Any stage can refuse, with a reason that travels to the output. Why each choice was made is in `telemetry.txt`.
 
 ```
 Question (≤160 chars, limited by the text box)
@@ -136,16 +101,3 @@ Interface: `model.reader.read(marked)` returns the target, speed order, sign, u0
 ## Ideas
 
 - **Learned composition:** the network picks a short chain of equations itself: over 2–3 steps it soft-selects one equation and its inputs from what is known so far (e.g. a = (v − u)/t, then F = m·a). The generator knows the correct chain, so it can be fully supervised. See Neural Programmer (Neelakantan et al., 2016) and Neural Module Networks (Andreas et al., 2016).
-
-## Files
-
-- `README.md` — this file: objective, measurements, baseline, bottleneck and design.
-- `telemetry.md` — dated log of decisions, experiments and changes, newest first.
-- `todolist.txt` — Todo+ work queue and archive.
-- `history.md` — long-form summary of the 2026-10-29 design chat (local only, git-ignored).
-- `model/` — the pipeline: `extract.py`, `reader.py`, `assembler.py`, `planner.py`; its `README.md` is the HF model card.
-- `dataset/` — `generate.py` (synthetic questions), `build.sh` (train/test split), `README.md` (HF dataset card).
-- `space/` — Gradio demo: `app.py`, `architecture.svg`, `README.md`, `requirements.txt`.
-- `blog/` — write-up (`index.qmd`); `blog/linkedin/` git-ignored.
-- `data/` — generated and raw data (not committed).
-- `publish.toml` — targets for `hf publish` (dataset, model, Space, blog figures).

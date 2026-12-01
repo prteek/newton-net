@@ -11,7 +11,7 @@ Modelling:
 Data:
   ☐ Build synthetic data using LLMs @high @data @perf
 
-Prototype → full design (README Design, Prototype now vs target):
+Prototype → full design:
   ☐ Extractor: number words, ranges ("0 to 60 mph"), more units, refuse unusable values @model @perf
   ☐ Planner: guards, conflict check, tolerances, shortest plans, naming missing inputs @model @perf
   ☐ Assembler: list every reading for training, soft sign @model @perf
@@ -24,7 +24,7 @@ Blog:
 
 Backlog:
   ☐ Deploy on HF intel-spr x2 endpoint with scale-to-zero @infra @perf
-  ☐ Extension: network learns to compose the equation chain (2–3 soft steps over equations and inputs), fully supervised from generator plans; see README Ideas @model @innov
+  ☐ Extension: network learns to compose the equation chain (2–3 soft steps over equations and inputs), fully supervised from generator plans @model @innov
 
 Archive:
   ✘ Checker (length, English): 160 characters set on the text box, no English check @cancelled(26-11-02 10:00) @project(Modelling)
