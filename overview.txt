@@ -1,38 +1,44 @@
-Title: Newton net
-Updated: 2026-12-01
+PROJECT: Newton net
 
-Why:
-  Tool-calling LLMs answer physics questions by handing numbers to an external calculator: the
-  model never learns from whether the maths came out right, and what it read is opaque. Newton net
-  (inspired by Qwenputer, which put a computer inside Qwen3.5) puts the physics inside the network.
-  It answers short driving questions (at most 160 characters) about braking, accelerating and
-  constant-speed motion:
-    question -> extractor (fixed) -> reader + router (TinyLLM, learned) -> assembler (fixed)
-             -> planner (fixed, differentiable) -> answer + trace, or refusal with a reason
-  The extractor reads each value and unit; a tiny language model (~0.25-0.5M parameters) decides
-  what is asked and how the values fit together (which speed is the start, braking or
-  accelerating, what is implied); the planner chains the equations of motion to the answer. It is
-  trained only on (question, answer, unit), with gradients flowing through the physics. A proof of
-  concept that the design works and can extend to harder scenarios; decision support only, not
-  control.
+MISSION:
+  Show that a tiny language model with the equations of motion inside its forward pass can answer
+  short driving-physics questions exactly, with a trace, and refuse what it can't answer, trained
+  only on question-answer pairs. An alternative to LLM tool calling; a proof of concept.
 
-Objectives:
-  1. Reader learns from answers alone
-     Target: TBD in the evaluation plan, on route accuracy and answer error (see Measurements).
-     Done: the TinyLLM, trained only on (question, answer, unit), meets both targets on test.
-  2. Refuses what it can't answer
-     Target: TBD, on unsupported recall and false-positive rate.
-     Done: off-topic and under-specified questions are refused, not answered, at the target rates.
-  3. Runs cheaply on CPU
-     Target: the trained model answers in the Gradio Space (or a CPU-only HF endpoint, intel-spr x2,
-     scale-to-zero) with acceptable latency (threshold TBD).
-     Done: the trained model replaces the keyword reader in the Space.
+OBJECTIVES:
+  1. Reading:   TinyLLM reader, trained only on (question, answer, unit), meets route-accuracy and
+                answer-error targets on test (targets TBD)
+  2. Refusal:   off-topic and under-specified questions refused at target recall and FPR (TBD)
+  3. Cost:      trained model replaces the keyword reader in the CPU-only Gradio Space
 
-Measurements:
-  NOTE: not fixed yet. Defining the evaluation plan is the current bottleneck. Planned:
+CURRENT BASELINE:  (set 2026-11-02)
+  Main pipeline:  keyword reader + regex extractor + 10-equation planner; not measured
+  Composer:       learned-composition extension (not the main pipeline), set 2026-11-05
+                  55k-param encoder choosing 2-3 equation steps, fully supervised from the
+                  generator's plans; on 845 test questions (103 dropped by the keyword reader):
+                  step accuracy 963/963, chain accuracy 1.0, answer accuracy 1.0, refusals 69/69
 
-  Test set:
-    data/test.jsonl, rebuilt 2026-12-01 by
+CURRENT BOTTLENECK:
+  No evaluation plan and no trained reader.
+  Evidence: 0 of 5 metrics below measured on the main pipeline; tokeniser, encoder, training loop
+  and inference all pending (0 of 4); only 45 off-topic questions in test to measure refusals.
+
+CURRENT STRATEGY:
+  Fix the evaluation protocol and targets first, then replace the keyword reader with the TinyLLM
+  trained by answer matching through the planner.
+
+OUT OF SCOPE:
+  Reaction time: braking starts immediately; time is one variable t.
+  Uncertainty: one value per quantity (a road surface gives one deceleration), no intervals.
+  Negation, sarcasm, hypotheticals: read as if absent.
+  Benchmarking against tool-calling LLMs or classifier + engine, until scenarios are complex enough.
+  Plausibility checks; partial or conditional answers; acting on the answer (a verified
+  deterministic controller must decide and act).
+
+MEASUREMENTS:
+  NOTE: protocol and targets not fixed yet; this is the current bottleneck. Planned:
+
+  Test set: data/test.jsonl, rebuilt 2026-12-01 by
         STAGE=data bash dataset/build.sh
     1,000 questions generated with seed 1, less any whose text is also in train (5,000, seed 0):
     890 questions. Each record has text, answer (SI, signed: negative a or F when braking; null if
@@ -45,14 +51,13 @@ Measurements:
       off_topic          45      5%
 
     WARNING: test shares templates with train, so it measures new numbers and units, not new
-    phrasing. Only 45 off-topic questions.
+    phrasing.
 
-  Route accuracy:
-    share of test questions whose predicted target equals the target named by unit
-        (m/s -> speed, s -> time, m -> distance, m/s2 -> acceleration, N -> force, null -> refuse)
+  Route accuracy: predicted target vs the target named by unit
+      (m/s -> speed, s -> time, m -> distance, m/s2 -> acceleration, N -> force, null -> refuse)
         route_accuracy = count(predicted_target == label_target) / count(questions)
 
-  Answer error (answered questions whose label has an answer, and the model answers):
+  Answer error, over questions whose label has an answer and the model answers:
         log_error_i = |log|y_hat_i| - log|y_i||     (natural log, SI units)
         within_5pct = count(log_error_i <= 0.05 and sign(y_hat_i) == sign(y_i)) / count(i)
         MAE, RMSE   = mean(|y_hat_i - y_i|), sqrt(mean((y_hat_i - y_i)^2)), per target, in SI
@@ -61,68 +66,27 @@ Measurements:
         recall = count(refused and answer is null) / count(answer is null)
         FPR    = count(refused and answer is not null) / count(answer is not null)
 
-  Learning curves:
-    the metrics above after training on 500, 1k, 2k, 5k, 10k and 20k generated questions.
+  Learning curves: the metrics above after training on 500, 1k, 2k, 5k, 10k and 20k questions.
 
-  Protocol: TBD (hand-labelled readings, held-out templates or paraphrases). No comparison against
-  tool-calling LLMs or a classifier + engine in this version: the equations are simple enough that
-  beating one would prove little.
+  Protocol: TBD (hand-labelled readings, held-out templates or paraphrases). No baseline system
+  comparison in this version: the equations are simple enough that beating one would prove little.
 
-Baseline:
-  Main pipeline: none measured. The 2026-11-02 prototype runs end to end with a keyword reader in
-  place of the TinyLLM (regex extractor, 10-equation planner) and has not been scored.
-
-  Learned-composition extension (not the main pipeline), 2026-11-05:
-    Setup:    55k-param word-level encoder (d_model 48, 2 layers) choosing 2-3 equation steps,
-              fully supervised from the generator's plans; the code is not in the repo
-    Test:     845 questions (776 answer + 69 missing input; off topic excluded),
-              103 dropped earlier by the keyword reader
-    Result:   step accuracy 963/963, chain accuracy 1.0, answer accuracy 1.0 (equal to the
-              planner on every question), 69/69 expected refusals refused
-
-Current bottleneck:
-  No trained reader and no evaluation plan.
-  Evidence: every stage is a demo stand-in (keyword reader, no probabilities); no test protocol or
-  targets are fixed, so no improvement can be measured; the tokeniser, TinyLLM, training loop and
-  inference are all pending. The test set also has only 45 off-topic questions, too few to measure
-  refusals.
-
-Out of scope:
-  Reaction time: braking starts immediately; time is one variable t.
-  Uncertainty: one value per quantity (a road surface gives one deceleration), no intervals.
-  Negation, sarcasm, hypotheticals: read as if absent; accepted for this proof of concept.
-  Benchmarking against tool-calling LLMs or classifier + engine, until the scenarios are complex
-  enough for it to mean something.
-  Plausibility checks on answers; partial or conditional answers.
-  Acting on the answer: a verified deterministic controller must decide and act.
-
-Files:
-  overview.txt        this file: why, objectives, measurements, baseline, bottleneck
-  telemetry.txt       dated log of decisions, experiments and changes, newest first
-  todolist.txt        Todo+ work queue and archive
-  README.md           design spec (pipeline, per-stage design, prototype vs target) and ideas
-  history.md          long-form summary of the 2026-10-29 design chat (git-ignored)
-  model/
-    extract.py        1. extractor: regex over a unit table -> SI values; marks values in the text
-    reader.py         2. reader + router: keyword stand-in for the TinyLLM
-    assembler.py      3. assembler: reader's choices -> one value per quantity
-    planner.py        4. planner: 10 equations, applied until the target is known
-    README.md         Hugging Face model card (code only, no weights)
-  dataset/
-    generate.py       synthetic questions: 13 answerable templates plus refusals, answers from planner
-    build.sh          builds train (5,000, seed 0) and test (1,000, seed 1, less train duplicates)
-    README.md         Hugging Face dataset card (prteek/newton-net-questions)
-  space/
-    app.py            Gradio demo: answer or refusal, with a trace of each stage
-    architecture.svg  pipeline diagram (currentColor, works in light and dark)
-    README.md         Space card; requirements.txt its dependencies
-  blog/
-    index.qmd         Quarto post, rendered to Hugging Face markdown by _hf-markdown.lua
-    linkedin/         git-ignored
-  data/               git-ignored
-    train.jsonl       5,000 generated questions (2026-12-01)
-    test.jsonl        890 generated questions (2026-12-01)
-    sample_100.jsonl  100-question sample from 2026-10-30 (older generator)
-    compose.pt        learned-composition checkpoint (2026-11-05)
-    compose_eval.json its test evaluation
-  publish.toml        hf publish targets: dataset, model, space, blog (figures to prteek/assets)
+SYSTEM:
+  question -> extract -> read -> assemble -> plan -> answer + trace, or refusal
+  extract     model/extract.py     regex over a unit table -> SI values and dimension; replaces
+                                   each value with a marker (<speed1>, <time>, ...); no dependencies
+  read        model/reader.py      marked text -> target, speed order, sign, u=0, v=0, road |a|;
+                                   keyword rules standing in for the TinyLLM
+  assemble    model/assembler.py   extracted values + reader choices -> one SI value per quantity;
+                                   mass 2,000 kg unless stated
+  plan        model/planner.py     10 equations of motion applied until the target is known; works
+                                   on floats or torch tensors
+  generate    dataset/generate.py  13 answerable templates plus missing-input and off-topic
+                                   refusals; answers from plan
+  build       dataset/build.sh     train 5,000 (seed 0), test 1,000 (seed 1) less train duplicates;
+                                   writes to $STAGE (data/ locally, git-ignored)
+  demo        space/app.py         Gradio app over extract -> plan; needs gradio 6.30.0 and torch
+  publish     publish.toml         hf publish targets: dataset prteek/newton-net-questions, model and
+                                   Space prteek/newton-net, blog figures to the prteek/assets bucket
+  composer    data/compose.pt      learned-composition checkpoint (2026-11-05); its training and
+                                   evaluation code is not in the repo
