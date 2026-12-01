@@ -1,31 +1,33 @@
-Backlog:
-  ☐ Deploy on HF intel-spr x2 endpoint with scale-to-zero
-  ☐ Extension: network learns to compose the equation chain (2–3 soft steps over equations and inputs), fully supervised from generator plans; see overview.md Ideas
-
-Blog:
-  ☐ Start write up to bring more definition and clarify motivation etc.
+Now:
+  ☐ Define evaluation plan (hand-labelled readings, success criteria) @high @eval @perf
 
 Modelling:
-  ☐ Define evaluation plan (hand-labelled readings, success criteria) @high
-  ☐ Word-level tokeniser over marked text
-  ☐ Implement TinyLLM encoder with target, order, sign, from-rest, stopping, acceleration-source and |a| heads @high
-  ☐ Training loop: target cross-entropy + answer matching over readings, sign warm-up then soft sign
-  ☐ Inference: most likely reading, confidence threshold, output formatter and trace
-  ✘ Checker (length, English): 160 characters set on the text box, no English check @cancelled(26-11-02 10:00)
-  ☐ Document architecture in writeup
+  ☐ Word-level tokeniser over marked text @model @perf
+  ☐ Implement TinyLLM encoder with target, order, sign, from-rest, stopping, acceleration-source and |a| heads @high @model @perf
+  ☐ Training loop: target cross-entropy + answer matching over readings, sign warm-up then soft sign @model @perf
+  ☐ Inference: most likely reading, confidence threshold, output formatter and trace @model @perf
+  ☐ Document architecture in writeup @comms @perf
 
 Data:
-  ☐ Build synthetic data using LLMs @high
+  ☐ Build synthetic data using LLMs @high @data @perf
 
-Prototype → full design (decisions.md, Prototype):
-  ☐ Extractor: number words, ranges ("0 to 60 mph"), more units, refuse unusable values
-  ☐ Planner: guards, conflict check, tolerances, shortest plans, naming missing inputs
-  ☐ Assembler: list every reading for training, soft sign
-  ☐ Output: stage-specific refusal reasons, assumptions, confidence
-  ☐ Data: more templates and refusal kinds (ambiguous, conflict, impossible motion), checks against the pipeline
-  ☐ PyTorch dataset for training
+Prototype → full design (README Design, Prototype now vs target):
+  ☐ Extractor: number words, ranges ("0 to 60 mph"), more units, refuse unusable values @model @perf
+  ☐ Planner: guards, conflict check, tolerances, shortest plans, naming missing inputs @model @perf
+  ☐ Assembler: list every reading for training, soft sign @model @perf
+  ☐ Output: stage-specific refusal reasons, assumptions, confidence @model @perf
+  ☐ Data: more templates and refusal kinds (ambiguous, conflict, impossible motion), checks against the pipeline @data @perf
+  ☐ PyTorch dataset for training @data @perf
+
+Blog:
+  ☐ Start write up to bring more definition and clarify motivation etc. @comms @perf
+
+Backlog:
+  ☐ Deploy on HF intel-spr x2 endpoint with scale-to-zero @infra @perf
+  ☐ Extension: network learns to compose the equation chain (2–3 soft steps over equations and inputs), fully supervised from generator plans; see README Ideas @model @innov
 
 Archive:
+  ✘ Checker (length, English): 160 characters set on the text box, no English check @cancelled(26-11-02 10:00) @project(Modelling)
   ✔ Cut back to a minimal demo-first prototype: regex extractor, keyword reader, simple assembler and planner, generator and app to match @done(26-11-02) @project(Modelling)
   ✔ Planner with full rule set, guards, tolerances and conflict check @done(26-10-30) @project(Modelling)
   ✔ Extractor with quantulum3 + pint and value markers @done(26-10-30) @project(Modelling)

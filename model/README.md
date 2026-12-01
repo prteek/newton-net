@@ -43,4 +43,4 @@ print(steps)  # ['t = (v - u)/a = 4.37']
 
 - Training data: [prteek/newton-net-questions](https://huggingface.co/datasets/prteek/newton-net-questions)
 - Demo (keyword rules in place of the reader until it is trained): [prteek/newton-net](https://huggingface.co/spaces/prteek/newton-net)
-- Code and design notes: [github.com/prteek/newton-net](https://github.com/prteek/newton-net), see `decisions.md`
+- Code and design notes: [github.com/prteek/newton-net](https://github.com/prteek/newton-net), see its `README.md` (Design)

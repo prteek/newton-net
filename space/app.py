@@ -1,6 +1,6 @@
 """Gradio app: ask Newton net a short driving-physics question and get the answer with a trace of how it was worked out.
 
-The pipeline is decisions.md's: extractor → reader + router → assembler → planner → answer, all in model/. The reader
+The pipeline is the README's (Design): extractor → reader + router → assembler → planner → answer, all in model/. The reader
 + router is a keyword stand-in until the TinyLLM is trained.
 
 Run from the repo root: uv run --with gradio==6.30.0 python space/app.py
